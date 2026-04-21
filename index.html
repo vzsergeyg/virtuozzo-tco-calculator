@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtuozzo Platform TCO Calculator</title>
+    <style>
+        :root {
+            --primary: #0052CC;
+            --secondary: #172B4D;
+            --background: #F4F5F7;
+            --border: #DFE1E6;
+            --card-bg: #FFFFFF;
+            --accent-1: #36B37E;
+            --accent-2: #FFAB00;
+            --accent-3: #6554C0;
+            --accent-4: #00B8D9;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--background);
+            color: var(--secondary);
+            margin: 0;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+        h2 { margin-top: 0; border-bottom: 2px solid var(--border); padding-bottom: 10px; font-size: 1.2rem; }
+        .form-group { margin-bottom: 15px; }
+        label { display: flex; justify-content: space-between; font-weight: 500; font-size: 0.9rem; margin-bottom: 5px; }
+        input[type="number"], input[type="range"] { width: 100%; box-sizing: border-box; }
+        input[type="number"] { padding: 8px; border: 1px solid var(--border); border-radius: 4px; }
+        .val-display { color: var(--primary); font-weight: bold; }
+        
+        /* Output Styles */
+        .total-box {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .total-box .amount { font-size: 2.5rem; font-weight: bold; margin: 10px 0; }
+        
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.95rem;
+        }
+        .breakdown-item:last-child { border-bottom: none; }
+        .indicator { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+        .c-hw { background: var(--accent-1); }
+        .c-op { background: var(--accent-2); }
+        .c-vc { background: var(--accent-3); }
+        .c-vs { background: var(--accent-4); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="panel">
+        <h2>Infrastructure Architecture</h2>
+        
+        <div class="form-group">
+            <label>Compute Nodes <span class="val-display" id="valComputeNodes">5</span></label>
+            <input type="range" id="computeNodes" min="1" max="50" value="5">
+        </div>
+        
+        <div class="form-group">
+            <label>Storage Nodes <span class="val-display" id="valStorageNodes">3</span></label>
+            <input type="range" id="storageNodes" min="1" max="50" value="3">
+        </div>
+
+        <h2>Unit Economics & Licensing</h2>
+        
+        <div class="form-group">
+            <label>HW Cost per Compute Node ($) <span class="val-display"></span></label>
+            <input type="number" id="hwCostCompute" value="10000">
+        </div>
+        <div class="form-group">
+            <label>Physical Cores per Compute Node <span class="val-display"></span></label>
+            <input type="number" id="coresPerNode" value="32">
+        </div>
+        <div class="form-group">
+            <label>HW Cost per Storage Node ($) <span class="val-display"></span></label>
+            <input type="number" id="hwCostStorage" value="12000">
+        </div>
+        <div class="form-group">
+            <label>Usable Capacity per Storage Node (TB) <span class="val-display"></span></label>
+            <input type="number" id="tbPerNode" value="100">
+        </div>
+        <div class="form-group">
+            <label>Datacenter Power/Cooling per Node ($/Mo) <span class="val-display"></span></label>
+            <input type="number" id="powerCost" value="70">
+        </div>
+        <div class="form-group">
+            <label>Virtuozzo Compute License ($/Core/Mo) <span class="val-display"></span></label>
+            <input type="number" id="vzComputeLic" value="9">
+        </div>
+        <div class="form-group">
+            <label>Virtuozzo Storage License ($/TB/Mo) <span class="val-display"></span></label>
+            <input type="number" id="vzStorageLic" value="10">
+        </div>
+        <div class="form-group">
+            <label>Hardware Amortization Period (Months) <span class="val-display"></span></label>
+            <input type="number" id="amortization" value="36">
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="total-box">
+            <div>Total Platform TCO (Monthly)</div>
+            <div class="amount" id="totalMonthlyCost">$0</div>
+            <div style="font-size: 0.85rem; opacity: 0.9;">Fully burdened cost including HW, OPEX, and Licensing</div>
+        </div>
+
+        <h2>Monthly Cost Breakdown</h2>
+        
+        <div class="breakdown-item">
+            <div><span class="indicator c-hw"></span>Hardware Amortization</div>
+            <strong id="outHw">$0</strong>
+        </div>
+        <div class="breakdown-item">
+            <div><span class="indicator c-op"></span>Datacenter Power & Cooling</div>
+            <strong id="outOpex">$0</strong>
+        </div>
+        <div class="breakdown-item">
+            <div><span class="indicator c-vc"></span>Virtuozzo Compute Licensing</div>
+            <strong id="outVzCompute">$0</strong>
+        </div>
+        <div class="breakdown-item">
+            <div><span class="indicator c-vs"></span>Virtuozzo Storage Licensing</div>
+            <strong id="outVzStorage">$0</strong>
+        </div>
+        
+        <h2 style="margin-top: 30px;">Platform Capacity</h2>
+        <div class="breakdown-item">
+            <div>Total Physical Cores</div>
+            <strong id="outTotalCores">0</strong>
+        </div>
+        <div class="breakdown-item">
+            <div>Total Usable Storage</div>
+            <strong id="outTotalTB">0 TB</strong>
+        </div>
+    </div>
+</div>
+
+<script>
+    const formatCurrency = (num) => '$' + num.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+
+    function calculateTCO() {
+        // Get Input Values
+        const computeNodes = parseFloat(document.getElementById('computeNodes').value);
+        const storageNodes = parseFloat(document.getElementById('storageNodes').value);
+        
+        const hwCostCompute = parseFloat(document.getElementById('hwCostCompute').value);
+        const coresPerNode = parseFloat(document.getElementById('coresPerNode').value);
+        const hwCostStorage = parseFloat(document.getElementById('hwCostStorage').value);
+        const tbPerNode = parseFloat(document.getElementById('tbPerNode').value);
+        
+        const powerCost = parseFloat(document.getElementById('powerCost').value);
+        const vzComputeLic = parseFloat(document.getElementById('vzComputeLic').value);
+        const vzStorageLic = parseFloat(document.getElementById('vzStorageLic').value);
+        const amortization = parseFloat(document.getElementById('amortization').value);
+
+        // Update Slider Displays
+        document.getElementById('valComputeNodes').innerText = computeNodes;
+        document.getElementById('valStorageNodes').innerText = storageNodes;
+
+        // Calculations
+        const monthlyHwAmortization = ((computeNodes * hwCostCompute) + (storageNodes * hwCostStorage)) / amortization;
+        const monthlyOpex = (computeNodes + storageNodes) * powerCost;
+        const monthlyVzCompute = computeNodes * coresPerNode * vzComputeLic;
+        const monthlyVzStorage = storageNodes * tbPerNode * vzStorageLic;
+        
+        const totalMonthlyTCO = monthlyHwAmortization + monthlyOpex + monthlyVzCompute + monthlyVzStorage;
+
+        // Render Outputs
+        document.getElementById('totalMonthlyCost').innerText = formatCurrency(totalMonthlyTCO);
+        document.getElementById('outHw').innerText = formatCurrency(monthlyHwAmortization);
+        document.getElementById('outOpex').innerText = formatCurrency(monthlyOpex);
+        document.getElementById('outVzCompute').innerText = formatCurrency(monthlyVzCompute);
+        document.getElementById('outVzStorage').innerText = formatCurrency(monthlyVzStorage);
+        
+        document.getElementById('outTotalCores').innerText = (computeNodes * coresPerNode).toLocaleString();
+        document.getElementById('outTotalTB').innerText = (storageNodes * tbPerNode).toLocaleString() + ' TB';
+    }
+
+    // Attach Event Listeners
+    document.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', calculateTCO);
+    });
+
+    // Initial Calculation
+    calculateTCO();
+</script>
+
+</body>
+</html>
